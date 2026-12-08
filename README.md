@@ -5,7 +5,7 @@ Base agnóstica de stack para iniciar proyectos con agentes, skills, arquitectur
 ## Crear un proyecto nuevo
 
 1. En GitHub, **Use this template** (o clona este repo en una carpeta nueva).
-2. Inicializa **Spec Kit** para tu agente (`specify init . --ai claude` o el agente que uses).
+2. Ejecuta `./install.sh` (comprueba requisitos, instala e inicializa **Spec Kit** y pasa `make check`). Puedes usar `./install.sh --check` para solo comprobar requisitos o `./install.sh --ai codex` para otro agente.
 3. Ejecuta `/brief-arquitectura` para definir el proyecto y el stack en `docs/architecture/brief.md`.
 4. Ejecuta `/init-stack` para propagar el stack a `AGENTS.md`, `Makefile`, `.gitignore`, preparar `/speckit.constitution` y buscar skills opcionales en `skills.sh`.
 5. Empieza la primera funcionalidad con Spec Kit (`/speckit.specify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.implement`).
@@ -22,6 +22,7 @@ Base agnóstica de stack para iniciar proyectos con agentes, skills, arquitectur
 | `.mcp.json` | MCP de Context7 para documentación actualizada de librerías |
 | `docs/` | `architecture/brief.md`, `adr/`, `wiki/` y `lessons.md` |
 | `tools/cmd/wikigen` | Generador del portal HTML (wiki + brief + ADRs + aprendizajes, Go stdlib) |
+| `install.sh` | Comprobación determinista de requisitos e instalación/inicialización de Spec Kit |
 | `Makefile` / `.editorconfig` | Comando único `make check` y estilo base |
 | `.github/` | CI con `gitleaks` y Actions fijadas por SHA (`ci.yml`), Pages (`wiki-pages.yml`), `dependabot.yml` y plantilla de PR |
 

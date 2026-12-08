@@ -62,7 +62,7 @@ jobs:
       - name: Avisar si hay código sin cambios en la wiki
         run: |
           changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
-          code=$(echo "$changed" | grep -Ev '^(docs/|specs/|\.specify/|\.github/|\.claude/|\.agents/|tools/|README\.md|AGENTS\.md|CLAUDE\.md|\.gitignore|\.editorconfig|\.mcp\.json)' || true)
+          code=$(echo "$changed" | grep -Ev '^(docs/|specs/|\.specify/|\.github/|\.claude/|\.agents/|tools/|README\.md|AGENTS\.md|CLAUDE\.md|\.gitignore|\.editorconfig|\.mcp\.json|install\.sh)' || true)
           wiki=$(echo "$changed" | grep -E '^docs/wiki/' || true)
           if [ -n "$code" ] && [ -z "$wiki" ]; then
             echo "::warning title=Wiki sin actualizar::Hay cambios de código pero docs/wiki/ no se ha tocado. Si cambia comportamiento, API o configuración, pasa por wiki-keeper."
