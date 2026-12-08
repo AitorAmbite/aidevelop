@@ -6,7 +6,7 @@
 ## Antes de tocar código
 
 1. Lee `docs/architecture/brief.md`: contexto, stack, arquitectura y restricciones del proyecto.
-2. Revisa `docs/adr/`: las decisiones ya tomadas no se reabren sin un ADR nuevo.
+2. Revisa `docs/adr/` (decisiones que no se reabren sin ADR nuevo) y `docs/lessons.md` (trampas y aprendizajes conocidos).
 3. Si la tarea es una funcionalidad nueva, sigue el flujo de **Spec Kit** (`/speckit.specify` → `/speckit.plan` → `/speckit.tasks` → `/speckit.implement`). `docs/architecture/brief.md` y `docs/adr/` alimentan la constitución y los planes.
 
 ## Cómo trabajar
@@ -15,6 +15,7 @@
 - No inventes dependencias ni APIs: si falta una librería, propónla y justifica por qué. Antes de usar librerías o versiones recientes, consulta su documentación actualizada con **Context7** si está disponible.
 - No toques `docs/adr/` existentes salvo para cambiar su estado (Aceptado, Sustituido).
 - Tras cambiar comportamiento, API o arquitectura, **actualiza `docs/wiki/`** (agente `wiki-keeper`).
+- Cuando resuelvas un bug no obvio o una trampa del entorno/librería, anótalo en una línea en `docs/lessons.md`.
 - Antes de dar algo por terminado: ejecuta `make check` (build, lint, tests y wiki en verde) y pasa `code-reviewer`.
   Si el cambio toca autenticación, secretos, entradas de usuario, red o Docker, pasar también `security-reviewer`.
 
@@ -42,10 +43,9 @@ Cuerpo opcional con el porqué, no con el qué.
 
 > Si usas otro agente distinto de Claude Code (Codex, Cursor, etc.), lee y sigue directamente el fichero correspondiente en `.claude/agents/` o `.claude/skills/`.
 
-## Wiki
+## Wiki y portal de documentación
 
-- Fuente: `docs/wiki/*.md`. Se genera una web con `go run -C tools ./cmd/wikigen`
-  (salida en `site/`, ignorada por git).
+- Fuente: `docs/wiki/*.md` más `docs/architecture/`, `docs/adr/` y `docs/lessons.md`. Se genera el portal completo con `go run -C tools ./cmd/wikigen` (salida en `site/`, ignorada por git).
 - Front matter opcional: `title`, `order`.
 
 ## Stack

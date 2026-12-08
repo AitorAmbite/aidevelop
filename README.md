@@ -17,12 +17,12 @@ Base agnóstica de stack para iniciar proyectos con agentes, skills, arquitectur
 | `AGENTS.md` / `CLAUDE.md` | Reglas del proyecto (fuente de verdad multi-herramienta) |
 | `.claude/agents/` | `code-reviewer`, `security-reviewer`, `wiki-keeper`, `skill-creator`, `agent-creator` |
 | `.claude/skills/` (y `.agents/skills`) | `brief-arquitectura`, `init-stack`, `new-adr` |
-| `.claude/settings.json` | Guardrails de permisos (protección de `.env`, claves y comandos destructivos) |
+| `.claude/settings.json` | Guardrails de permisos (`.env`, claves, comandos destructivos) y hook pre-commit (`make check`) |
 | `.mcp.json` | MCP de Context7 para documentación actualizada de librerías |
-| `docs/` | `architecture/brief.md`, `adr/`, `wiki/` en Markdown |
-| `tools/cmd/wikigen` | Generador de wiki HTML estática desde `docs/wiki/` (Go stdlib) |
+| `docs/` | `architecture/brief.md`, `adr/`, `wiki/` y `lessons.md` |
+| `tools/cmd/wikigen` | Generador del portal HTML (wiki + brief + ADRs + aprendizajes, Go stdlib) |
 | `Makefile` / `.editorconfig` | Comando único `make check` y estilo base |
-| `.github/` | CI (`ci.yml`), publicación de wiki (`wiki-pages.yml`) y plantilla de PR |
+| `.github/` | CI con `gitleaks` y Actions fijadas por SHA (`ci.yml`), Pages (`wiki-pages.yml`), `dependabot.yml` y plantilla de PR |
 
 ## Wiki en HTML
 

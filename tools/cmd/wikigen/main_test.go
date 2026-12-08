@@ -95,7 +95,7 @@ func TestRunEndToEnd(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := run(src, out, "Proyecto", "#5b8a3c", true); err != nil {
+	if err := run(src, "", out, "Proyecto", "#5b8a3c", true); err != nil {
 		t.Fatalf("run() unexpected error: %v", err)
 	}
 
@@ -117,7 +117,58 @@ func TestRunEndToEnd(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(src, "guia.md"), []byte("# Guía\n\n[Roto](inexistente.md)\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(src, out, "Proyecto", "#5b8a3c", true); err == nil {
+	if err := run(src, "", out, "Proyecto", "#5b8a3c", true); err == nil {
 		t.Fatalf("expected error in strict mode with broken link")
+	}
+}
+
+func TestRunPortalWithExtras(t *testing.T) {
+	dir := t.TempDir()
+	write := func(rel, content string) string {
+		p := filepath.Join(dir, rel)
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	write("wiki/index.md", "---\ntitle: Inicio\norder: 0\n---\n# Portal\n")
+	write("arch/brief.md", "---\ntitle: Brief de arquitectura\norder: 1\n---\n# Brief\n")
+	write("adr/0001-db.md", "---\ntitle: \"ADR 0001: Base de datos\"\norder: 1\n---\n# ADR 0001\n")
+	lessonsFile := write("lessons.md", "---\ntitle: Aprendizajes\norder: 1\n---\n# Aprendizajes\n\n- Lección uno.\n")
+
+	out := filepath.Join(dir, "site")
+	extra := strings.Join([]string{
+		"architecture=" + filepath.Join(dir, "arch"),
+		"adr=" + filepath.Join(dir, "adr"),
+		"aprendizajes=" + lessonsFile,
+		"opcional=" + filepath.Join(dir, "no-existe"),
+	}, ",")
+
+	if err := run(filepath.Join(dir, "wiki"), extra, out, "Portal", "#5b8a3c", true); err != nil {
+		t.Fatalf("run() with extras error: %v", err)
+	}
+
+	for _, rel := range []string{
+		"index.html",
+		"architecture/brief.html",
+		"adr/0001-db.html",
+		"aprendizajes/lessons.html",
+	} {
+		if _, err := os.Stat(filepath.Join(out, rel)); err != nil {
+			t.Errorf("expected portal file %s to exist: %v", rel, err)
+		}
+	}
+
+	idx, err := os.ReadFile(filepath.Join(out, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, label := range []string{"Arquitectura", "ADRs", "Aprendizajes"} {
+		if !strings.Contains(string(idx), label) {
+			t.Errorf("expected nav group %q in index.html", label)
+		}
 	}
 }

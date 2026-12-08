@@ -60,15 +60,18 @@ type pageData struct {
 	Built     string
 }
 
+const defaultExtras = "architecture=docs/architecture,adr=docs/adr,aprendizajes=docs/lessons.md"
+
 func main() {
 	src := flag.String("src", "docs/wiki", "carpeta con los .md (relativa a la raíz del repo)")
+	extra := flag.String("extra", defaultExtras, "fuentes extra separadas por coma en formato grupo=ruta (directorio o .md)")
 	out := flag.String("out", "site", "carpeta de salida (relativa a la raíz del repo)")
 	title := flag.String("title", "", "título del sitio (por defecto, el del index.md)")
 	accent := flag.String("accent", "#5b8a3c", "color de acento (CSS)")
 	strict := flag.Bool("strict", false, "fallar si hay enlaces internos rotos")
 	flag.Parse()
 
-	if err := run(*src, *out, *title, *accent, *strict); err != nil {
+	if err := run(*src, *extra, *out, *title, *accent, *strict); err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
@@ -99,13 +102,19 @@ func resolve(root, p string) string {
 	return filepath.Join(root, p)
 }
 
-func run(srcDir, outDir, siteTitle, accent string, strict bool) error {
+func run(srcDir, extraSpec, outDir, siteTitle, accent string, strict bool) error {
 	root := findRoot()
 	srcDir, outDir = resolve(root, srcDir), resolve(root, outDir)
 	pages, err := loadPages(srcDir)
 	if err != nil {
 		return err
 	}
+	extraPages, err := loadExtras(root, extraSpec)
+	if err != nil {
+		return err
+	}
+	pages = append(pages, extraPages...)
+	sortPages(pages)
 	if len(pages) == 0 {
 		return fmt.Errorf("no hay ficheros .md en %s", srcDir)
 	}
@@ -204,6 +213,53 @@ func run(srcDir, outDir, siteTitle, accent string, strict bool) error {
 
 var reFront = regexp.MustCompile(`(?s)\A---\n(.*?)\n---\n?`)
 
+func loadPage(p, rel, group string) (*page, error) {
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return nil, err
+	}
+	pg := &page{Rel: rel, Src: string(raw)}
+	body := strings.ReplaceAll(string(raw), "\r\n", "\n")
+	if m := reFront.FindStringSubmatch(body); m != nil {
+		body = body[len(m[0]):]
+		for _, l := range strings.Split(m[1], "\n") {
+			k, v, ok := strings.Cut(l, ":")
+			if !ok {
+				continue
+			}
+			v = strings.Trim(strings.TrimSpace(v), `"'`)
+			switch strings.TrimSpace(k) {
+			case "title":
+				pg.Title = v
+			case "order":
+				if n, err := strconv.Atoi(v); err == nil {
+					pg.Order, pg.HasOrder = n, true
+				}
+			}
+		}
+	}
+	r := newRenderer()
+	html := r.render(body)
+	pg.Body = template.HTML(html)
+	pg.Plain = plainText(html)
+	pg.TOC = r.headings
+	pg.Mermaid = r.mermaid
+	for _, h := range r.headings {
+		if h.Level == 1 {
+			pg.H1 = h.Text
+			break
+		}
+	}
+	if pg.Title == "" {
+		pg.Title = pg.H1
+	}
+	if pg.Title == "" {
+		pg.Title = path.Base(rel)
+	}
+	pg.Group = group
+	return pg, nil
+}
+
 func loadPages(srcDir string) ([]*page, error) {
 	var pages []*page
 	err := filepath.WalkDir(srcDir, func(p string, d fs.DirEntry, err error) error {
@@ -213,60 +269,119 @@ func loadPages(srcDir string) ([]*page, error) {
 		if d.IsDir() || !strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
 			return nil
 		}
-		raw, err := os.ReadFile(p)
-		if err != nil {
-			return err
-		}
 		rel, _ := filepath.Rel(srcDir, p)
 		rel = strings.TrimSuffix(filepath.ToSlash(rel), ".md")
-		pg := &page{Rel: rel, Src: string(raw)}
-		body := strings.ReplaceAll(string(raw), "\r\n", "\n")
-		if m := reFront.FindStringSubmatch(body); m != nil {
-			body = body[len(m[0]):]
-			for _, l := range strings.Split(m[1], "\n") {
-				k, v, ok := strings.Cut(l, ":")
-				if !ok {
-					continue
-				}
-				v = strings.Trim(strings.TrimSpace(v), `"'`)
-				switch strings.TrimSpace(k) {
-				case "title":
-					pg.Title = v
-				case "order":
-					if n, err := strconv.Atoi(v); err == nil {
-						pg.Order, pg.HasOrder = n, true
-					}
-				}
-			}
+		group := path.Dir(rel)
+		if group == "." {
+			group = ""
 		}
-		r := newRenderer()
-		html := r.render(body)
-		pg.Body = template.HTML(html)
-		pg.Plain = plainText(html)
-		pg.TOC = r.headings
-		pg.Mermaid = r.mermaid
-		for _, h := range r.headings {
-			if h.Level == 1 {
-				pg.H1 = h.Text
-				break
-			}
-		}
-		if pg.Title == "" {
-			pg.Title = pg.H1
-		}
-		if pg.Title == "" {
-			pg.Title = path.Base(rel)
-		}
-		pg.Group = path.Dir(rel)
-		if pg.Group == "." {
-			pg.Group = ""
+		pg, err := loadPage(p, rel, group)
+		if err != nil {
+			return err
 		}
 		pages = append(pages, pg)
 		return nil
 	})
+	return pages, err
+}
+
+func loadExtras(root, spec string) ([]*page, error) {
+	if strings.TrimSpace(spec) == "" {
+		return nil, nil
+	}
+	var pages []*page
+	for _, item := range strings.Split(spec, ",") {
+		item = strings.TrimSpace(item)
+		if item == "" {
+			continue
+		}
+		group, rawPath, ok := strings.Cut(item, "=")
+		if !ok {
+			return nil, fmt.Errorf("formato inválido en -extra %q (usa grupo=ruta)", item)
+		}
+		group = strings.Trim(strings.TrimSpace(group), "/")
+		target := resolve(root, strings.TrimSpace(rawPath))
+		info, err := os.Stat(target)
+		if err != nil {
+			if os.IsNotExist(err) {
+				continue
+			}
+			return nil, err
+		}
+		if !info.IsDir() {
+			if !strings.HasSuffix(strings.ToLower(info.Name()), ".md") {
+				continue
+			}
+			base := strings.TrimSuffix(info.Name(), filepath.Ext(info.Name()))
+			rel := path.Join(group, base)
+			pg, err := loadPage(target, rel, group)
+			if err != nil {
+				return nil, err
+			}
+			pages = append(pages, pg)
+			continue
+		}
+		err = filepath.WalkDir(target, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() || !strings.HasSuffix(strings.ToLower(d.Name()), ".md") {
+				return nil
+			}
+			rel, _ := filepath.Rel(target, p)
+			rel = path.Join(group, strings.TrimSuffix(filepath.ToSlash(rel), ".md"))
+			pg, err := loadPage(p, rel, group)
+			if err != nil {
+				return err
+			}
+			pages = append(pages, pg)
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return pages, nil
+}
+
+func groupRank(g string) int {
+	switch g {
+	case "":
+		return 0
+	case "architecture":
+		return 1
+	case "adr":
+		return 2
+	case "aprendizajes":
+		return 3
+	default:
+		return 4
+	}
+}
+
+func groupLabel(g string) string {
+	switch g {
+	case "":
+		return ""
+	case "architecture":
+		return "Arquitectura"
+	case "adr":
+		return "ADRs"
+	case "aprendizajes":
+		return "Aprendizajes"
+	default:
+		return strings.ToUpper(g[:1]) + strings.ReplaceAll(g[1:], "-", " ")
+	}
+}
+
+func sortPages(pages []*page) {
 	sort.SliceStable(pages, func(i, j int) bool {
 		a, b := pages[i], pages[j]
 		if a.Group != b.Group {
+			ra, rb := groupRank(a.Group), groupRank(b.Group)
+			if ra != rb {
+				return ra < rb
+			}
 			return a.Group < b.Group
 		}
 		if a.HasOrder != b.HasOrder {
@@ -277,7 +392,6 @@ func loadPages(srcDir string) ([]*page, error) {
 		}
 		return strings.ToLower(a.Title) < strings.ToLower(b.Title)
 	})
-	return pages, err
 }
 
 func buildNav(pages []*page) []navGroup {
@@ -286,11 +400,7 @@ func buildNav(pages []*page) []navGroup {
 	for _, p := range pages {
 		i, ok := idx[p.Group]
 		if !ok {
-			name := p.Group
-			if name != "" {
-				name = strings.ToUpper(name[:1]) + strings.ReplaceAll(name[1:], "-", " ")
-			}
-			groups = append(groups, navGroup{Name: name})
+			groups = append(groups, navGroup{Name: groupLabel(p.Group)})
 			i = len(groups) - 1
 			idx[p.Group] = i
 		}
