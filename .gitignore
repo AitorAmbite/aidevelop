@@ -1,0 +1,16 @@
+# Salida del generador de wiki
+site/
+
+# Entorno
+.env
+.env.*
+!.env.example
+
+# Editores / SO
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Binarios locales de las herramientas
+tools/bin/
