@@ -15,7 +15,8 @@ Base agnóstica de stack para iniciar proyectos con agentes, skills, arquitectur
 | Ruta | Contenido |
 |---|---|
 | `AGENTS.md` / `CLAUDE.md` | Reglas del proyecto (fuente de verdad multi-herramienta) |
-| `.claude/agents/` | `code-reviewer`, `security-reviewer`, `wiki-keeper`, `skill-creator`, `agent-creator` |
+| `.claude/agents/` | `code-reviewer`, `security-reviewer`, `wiki-keeper`, `front-mock-builder`, `skill-creator`, `agent-creator` |
+| `.claude/docs/` | `front-contract.md` (contrato `mock ↔ real` para frontends) |
 | `.claude/skills/` (y `.agents/skills`) | `brief-arquitectura`, `init-stack`, `new-adr` |
 | `.claude/settings.json` | Guardrails de permisos (`.env`, claves, comandos destructivos) y hook pre-commit (`make check`) |
 | `.mcp.json` | MCP de Context7 para documentación actualizada de librerías |

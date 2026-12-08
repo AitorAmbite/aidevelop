@@ -32,6 +32,7 @@ Cuerpo opcional con el porqué, no con el qué.
 | `code-reviewer` | Revisión de calidad, arquitectura y tests. Solo lectura. |
 | `security-reviewer` | Revisión de seguridad (OWASP, secretos, contenedores). Solo lectura. |
 | `wiki-keeper` | Mantiene `docs/wiki/` al día según los cambios del repo. |
+| `front-mock-builder` | Convierte diseños HTML en un frontend mock navegable desacoplado (`mock ↔ real`). |
 | `skill-creator` | Crea o mejora skills en `.claude/skills/`. |
 | `agent-creator` | Crea o mejora agentes en `.claude/agents/`. |
 
